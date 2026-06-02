@@ -1,0 +1,245 @@
+# Cross-Wallet Analytics & Portfolio Reports
+
+This reference covers analytics capabilities for comparing wallet performance, tracking activity, and generating portfolio reports.
+
+---
+
+## Cross-Wallet Comparison
+
+### Compare Two Wallets
+
+**Purpose**: Side-by-side comparison of two wallet addresses.
+
+```bash
+# Get addresses
+WALLET1=$(jq -r '.wallets[] | select(.alias=="'$ALIAS1'") | .address' assets/wallets.json)
+WALLET2=$(jq -r '.wallets[] | select(.alias=="'$ALIAS2'") | .address' assets/wallets.json)
+
+# Query native balances
+BAL1=$(cast balance $WALLET1 --rpc-url $RPC_URL --ether)
+BAL2=$(cast balance $WALLET2 --rpc-url $RPC_URL --ether)
+
+# Query ERC20 balances for both...
+```
+
+**Display Format**:
+```
+╔══════════════════════════════════════════════════════════════╗
+║              CROSS-WALLET COMPARISON                        ║
+╠══════════════════════════════════════════════════════════════╣
+│  main-hodler         vs    trading                         ║
+│  0x1234...abcd            0x5678...efgh                   ║
+╠══════════════════════════════════════════════════════════════╣
+│  ASSET              WALLET1         WALLET2              ║
+│  ─────────────────────────────────────────────────────────  ║
+│  PHRS               100.00          50.25                  ║
+│  USDC               500.00          500.00                 ║
+│  USDT                 0.00          50.00                 ║
+│  WETH                0.25           0.25                   ║
+╠══════════════════════════════════════════════════════════════╣
+│  TOTAL             600.25          600.50                 ║
+║  DIFFERENCE                              +0.25 PHRS       ║
+╚══════════════════════════════════════════════════════════════╝
+```
+
+---
+
+### Multi-Wallet Ranking
+
+**Purpose**: Rank wallets by total portfolio value.
+
+```bash
+# Calculate total per wallet
+for WALLET in $(jq -r '.wallets[].address' assets/wallets.json); do
+  NATIVE=$(cast balance $WALLET --rpc-url $RPC_URL --ether)
+  # Add ERC20 values...
+  echo "$WALLET: $TOTAL"
+done | sort -t: -k2 -rn | head -10
+```
+
+**Display Format**:
+```
+🏆 WALLET RANKING BY VALUE
+┌─────┬─────────────────┬──────────────┬─────────┐
+│ Rank │ Wallet          │ Total Value │ Assets  │
+├─────┼─────────────────┼──────────────┼─────────┤
+│  1   │ main-hodler     │ 600.25 PHRS │ 4       │
+│  2   │ trading         │ 600.50 PHRS │ 5       │
+│  3   │ savings         │   0.00 PHRS │ 0       │
+└─────┴─────────────────┴──────────────┴─────────┘
+```
+
+---
+
+### Asset Distribution Analysis
+
+**Purpose**: Show how assets are distributed across wallets.
+
+```bash
+# Calculate total per asset across all wallets
+TOTAL_PHRS=0
+TOTAL_USDC=0
+# ... aggregate from all wallets
+```
+
+**Display Format**:
+```
+📊 ASSET DISTRIBUTION ACROSS ALL WALLETS
+─────────────────────────────────────────────────────────────
+
+PHRS Holdings:
+  main-hodler  ████████████████████░░░░░░░░░░░  66.6% (100.00)
+  trading      ████████████████░░░░░░░░░░░░░░░  33.3% (50.25)
+  
+USDC Holdings:
+  main-hodler  ████████████████░░░░░░░░░░░░░░░  50.0% (500.00)
+  trading      ████████████████░░░░░░░░░░░░░░░  50.0% (500.00)
+  
+─────────────────────────────────────────────────────────────
+Top asset: PHRS (62.5% of portfolio)
+Most diversified: trading (5 different assets)
+```
+
+---
+
+## Portfolio Report Generator
+
+### Full Portfolio Report
+
+**Purpose**: Generate comprehensive multi-page style report.
+
+```bash
+# Generate timestamp
+TIMESTAMP=$(date -u +"%Y-%m-%d %H:%M UTC")
+
+# Read network info
+NETWORK_NAME=$(jq -r '.networks[] | select(.name=="'$NETWORK'") | .name' assets/networks.json)
+NATIVE_SYMBOL=$(jq -r '.networks[] | select(.name=="'$NETWORK'") | .nativeToken' assets/networks.json)
+
+# Count wallets and assets
+WALLET_COUNT=$(jq '.wallets | length' assets/wallets.json)
+```
+
+**Report Template**:
+```
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                   SKILLSTACK PORTFOLIO REPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📋 SUMMARY
+────────────────────────────────────────────────────────────
+  Network:         Atlantic Testnet
+  Native Token:    PHRS
+  Wallets:        3
+  Report Date:    2025-06-02 12:00 UTC
+  Report ID:      RPT-20250602-001
+
+📊 PORTFOLIO OVERVIEW
+────────────────────────────────────────────────────────────
+  Total Native:   150.25 PHRS
+  Total ERC20:    1,550.00 USD equivalent
+  Unique Tokens:  4 (PHRS, USDC, USDT, WETH)
+  
+💼 WALLET BREAKDOWN
+────────────────────────────────────────────────────────────
+  [Per-wallet detailed breakdown]
+
+📈 ALLOCATION
+────────────────────────────────────────────────────────────
+  [Pie/bar chart data]
+
+📜 TRANSACTION SUMMARY
+────────────────────────────────────────────────────────────
+  [Recent activity across wallets]
+
+🔗 EXPLORER LINKS
+────────────────────────────────────────────────────────────
+  [All wallet links]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        Generated by Skillstack on Pharos Agent Center
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+```
+
+---
+
+### Daily/Weekly Summary
+
+```bash
+# Snapshot portfolio state
+echo "$(date -u +%s),$TOTAL_VALUE" >> assets/portfolio-history.csv
+```
+
+---
+
+## Activity Analytics
+
+### Wallet Activity Score
+
+Based on transaction count and frequency:
+
+```bash
+# Estimate activity (requires transaction scanning)
+# Group by time periods
+```
+
+**Activity Levels**:
+- 🔥 **Very Active**: >10 tx/day
+- 📈 **Active**: 1-10 tx/day
+- 💤 **Dormant**: <1 tx/week
+- ❄️ **Cold Storage**: No tx in 30+ days
+
+---
+
+### Diversification Score
+
+**Purpose**: Score how diversified each wallet is.
+
+```bash
+# Count unique token types per wallet
+for WALLET in $(jq -r '.wallets[].address' assets/wallets.json); do
+  UNIQUE=$(cast call ... 2>/dev/null | wc -l)
+done
+```
+
+**Score Calculation**:
+- 1-2 assets: ⭐ Beginner (1/5)
+- 3-4 assets: ⭐⭐ Developing (2/5)
+- 5-6 assets: ⭐⭐⭐ Balanced (3/5)
+- 7-8 assets: ⭐⭐⭐⭐ Diversified (4/5)
+- 9+ assets: ⭐⭐⭐⭐⭐ Expert (5/5)
+
+---
+
+## CLI Reference
+
+```bash
+# Get wallet by rank
+jq -r 'sort_by(.balance) | reverse | .[0].alias' assets/wallets.json
+
+# Calculate total portfolio
+jq '[.wallets[].balance] | add' assets/wallets.json
+
+# Find most active wallet (by tx count - requires indexing)
+# Note: Full tx history requires explorer API, not just RPC
+```
+
+---
+
+## Error Handling
+
+| Error | Cause | Action |
+|-------|-------|--------|
+| Comparison failed | Wallet not in registry | List available wallets |
+| Report generation timeout | Too many wallets | Process in batches, show progress |
+| Historical data missing | First report | Note as baseline, create history |
+
+---
+
+## Agent Guidelines
+
+1. **Be concise** in comparison displays
+2. **Use visual indicators** (emojis, bars) for quick scanning
+3. **Highlight anomalies** (huge balances, dormant wallets)
+4. **Offer drill-down** options after overview
+5. **Save reports** to `assets/reports/` with timestamps
